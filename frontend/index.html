@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Complaint Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius-lg: 10px;
+      --shadow-soft: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top nav */
+
+    .nav {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .nav-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .nav-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .nav-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* Layout */
+
+    .page {
+      flex: 1;
+      max-width: 960px;
+      margin: 14px auto 18px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.6fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 800px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 16px 14px;
+    }
+
+    .card-header {
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .card-desc {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Form */
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .required {
+      color: #dc2626;
+      margin-left: 2px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      font-size: 13px;
+      outline: none;
+      background: #f9fafb;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    textarea[disabled] {
+      background: #f3f4f6;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-footer {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+
+    .status-text {
+      color: var(--muted);
+      min-height: 14px;
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary[disabled] {
+      opacity: 0.65;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    /* Analysis card */
+
+    .analysis-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .analysis-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .analysis-empty {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+      margin-top: 2px;
+    }
+
+    .mini-tag {
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+    }
+
+    .mini-tag.spam {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .mini-tag.not-spam {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .mini-tag.category {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .mini-tag.sentiment {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .mini-tag.toxic {
+      background: #f3e8ff;
+      color: #7e22ce;
+    }
+
+    .mini-tag.critical {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .preview-box {
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: 1px dashed var(--border);
+      background: #f9fafb;
+      font-size: 11px;
+      color: #111827;
+      white-space: pre-wrap;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    /* Footer */
+
+    .footer {
+      max-width: 960px;
+      margin: 0 auto 10px;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* Toast */
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #22c55e;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      box-shadow: 0 10px 20px rgba(22, 163, 74, 0.5);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Top navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <div class="nav-logo">CC</div>
+        <div>
+          <div class="nav-title">College Complaint System</div>
+          <div class="nav-sub">Student Complaint Portal</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="page">
+    <!-- Form card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Complaint form</div>
+        <p class="card-desc">
+          Enter your details and describe your complaint clearly. All fields are mandatory.
+        </p>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="name">Student Name<span class="required">*</span></label>
+          <input id="name" type="text" placeholder="" />
+        </div>
+        <div class="form-field">
+          <label for="usn">USN<span class="required">*</span></label>
+          <input id="usn" type="text" placeholder="e.g. 4NM22CS001" />
+        </div>
+      </div>
+
+      <div class="form-field" style="margin-bottom: 8px;">
+        <label for="branch">Branch<span class="required">*</span></label>
+        <input id="branch" type="text" placeholder="e.g. CSE, ECE, ME, CIVIL..." />
+      </div>
+
+      <p class="hint">Complaint / Feedback<span class="required">*</span></p>
+      <div class="form-field">
+        <textarea
+          id="complaintText"
+          
+      
+        ></textarea>
+      </div>
+
+      <div class="form-footer">
+        <span id="helperText" class="status-text">
+          Fill Name, USN and Branch to enable the complaint box.
+        </span>
+        <button class="btn-primary" id="submitBtn" onclick="submitComplaint()" disabled>
+          <span>Submit complaint</span>
+          <span>↗</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Analysis card -->
+    <section class="card">
+      <div class="analysis-header">
+        <span class="analysis-title">By the college.</span>
+        <span id="statusPill" class="pill" style="display:none;"></span>
+      </div>
+
+      <div id="resultEmpty" class="analysis-empty">
+        We assure you that your complaint will be thoroughly reviewed and addressed with the utmost serious and attention to detail
+      </div>
+
+      <div id="resultBox" style="display:none;">
+        <div class="tags-row" id="tagsRow"></div>
+        <div class="preview-box" id="previewBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Internal use only · Complaints are visible to college admin panel.
+  </footer>
+
+  <div id="toast" class="toast">Complaint submitted</div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1600);
+    }
+
+    function updateFormState() {
+      const name = document.getElementById("name").value.trim();
+      const usn = document.getElementById("usn").value.trim();
+      const branch = document.getElementById("branch").value.trim();
+      const text = document.getElementById("complaintText").value.trim();
+      const helper = document.getElementById("helperText");
+      const textarea = document.getElementById("complaintText");
+      const submitBtn = document.getElementById("submitBtn");
+
+      const infoComplete = name && usn && branch;
+
+      if (!infoComplete) {
+        textarea.disabled = true;
+        submitBtn.disabled = true;
+        helper.style.color = "#6b7280";
+        helper.textContent = "Fill Name, USN and Branch to enable the complaint box.";
+        return;
+      }
+
+      textarea.disabled = false;
+
+      if (!text) {
+        submitBtn.disabled = true;
+        helper.style.color = "#6b7280";
+        helper.textContent = "Now describe your complaint in the text box.";
+      } else {
+        submitBtn.disabled = false;
+        helper.style.color = "#15803d";
+        helper.textContent = "Ready to submit.";
+      }
+    }
+
+    document.getElementById("name").addEventListener("input", updateFormState);
+    document.getElementById("usn").addEventListener("input", updateFormState);
+    document.getElementById("branch").addEventListener("input", updateFormState);
+    document.getElementById("complaintText").addEventListener("input", updateFormState);
+
+    async function submitComplaint() {
+      const name = document.getElementById("name").value.trim();
+      const usn = document.getElementById("usn").value.trim();
+      const branch = document.getElementById("branch").value.trim();
+      const text = document.getElementById("complaintText").value.trim();
+
+      const helper = document.getElementById("helperText");
+      const btn = document.getElementById("submitBtn");
+      const resultEmpty = document.getElementById("resultEmpty");
+      const resultBox = document.getElementById("resultBox");
+      const tagsRow = document.getElementById("tagsRow");
+      const previewBox = document.getElementById("previewBox");
+      const statusPill = document.getElementById("statusPill");
+
+      if (!name || !usn || !branch || !text) {
+        helper.style.color = "#dc2626";
+        helper.textContent = "All fields are mandatory.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = "<span>Submitting...</span>";
+      helper.style.color = "#6b7280";
+      helper.textContent = "Submitting your complaint...";
+
+      try {
+        const response = await fetch(`${API_BASE}/submit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, usn, branch, text })
+        });
+
+        const data = await response.json();
+        const a = data.analysis;
+
+        // Show analysis
+        resultEmpty.style.display = "none";
+        resultBox.style.display = "block";
+        tagsRow.innerHTML = "";
+
+        // Spam / Not spam
+        const spamTag = document.createElement("span");
+        spamTag.className = "mini-tag " + (a.is_spam ? "spam" : "not-spam");
+        spamTag.innerHTML = `
+          <span class="mini-dot" style="background:${a.is_spam ? "#b91c1c" : "#16a34a"};"></span>
+          ${a.is_spam ? "Spam" : "Not spam"}
+        `;
+        tagsRow.appendChild(spamTag);
+
+        // Category
+        const catTag = document.createElement("span");
+        catTag.className = "mini-tag category";
+        catTag.innerHTML = `
+          <span class="mini-dot" style="background:#1d4ed8;"></span>
+          ${a.category}
+        `;
+        tagsRow.appendChild(catTag);
+
+        // Sentiment
+        const sentTag = document.createElement("span");
+        sentTag.className = "mini-tag sentiment";
+        let dotColor = "#0369a1";
+        if (a.sentiment === "negative") dotColor = "#b91c1c";
+        if (a.sentiment === "positive") dotColor = "#16a34a";
+        sentTag.innerHTML = `
+          <span class="mini-dot" style="background:${dotColor};"></span>
+          ${a.sentiment}
+        `;
+        tagsRow.appendChild(sentTag);
+
+        // Toxic
+        if (a.is_toxic) {
+          const toxTag = document.createElement("span");
+          toxTag.className = "mini-tag toxic";
+          toxTag.innerHTML = `
+            <span class="mini-dot" style="background:#7e22ce;"></span>
+            Toxic
+          `;
+          tagsRow.appendChild(toxTag);
+        }
+
+        // Critical
+        if (a.is_critical) {
+          const critTag = document.createElement("span");
+          critTag.className = "mini-tag critical";
+          critTag.innerHTML = `
+            <span class="mini-dot" style="background:#b91c1c;"></span>
+            Critical
+          `;
+          tagsRow.appendChild(critTag);
+          statusPill.textContent = "High priority issue";
+        } else {
+          statusPill.textContent = "Recorded for review";
+        }
+        statusPill.style.display = "inline-flex";
+
+        previewBox.textContent = `${name} (${usn}, ${branch})\n\n${text}`;
+
+        showToast("Complaint submitted");
+        helper.style.color = "#15803d";
+        helper.textContent = "Submitted successfully.";
+
+        document.getElementById("complaintText").value = "";
+        updateFormState();
+      } catch (err) {
+        console.error(err);
+        helper.style.color = "#dc2626";
+        helper.textContent = "Error submitting complaint. Check if backend is running.";
+      } finally {
+        btn.disabled = true; // stays disabled until user types again
+        btn.innerHTML = "<span>Submit complaint</span><span>↗</span>";
+      }
+    }
+  </script>
+</body>
+</html>

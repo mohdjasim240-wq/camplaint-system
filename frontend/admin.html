@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Complaint Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #020617;
+      --card-bg: #ffffff;
+      --border: #e5e7eb;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --radius-lg: 18px;
+      --shadow-soft: 0 22px 45px rgba(15, 23, 42, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 30%, #1a1a2e 60%, #16213e 100%);
+      background-attachment: fixed;
+      color: #0f172a;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+      background: linear-gradient(135deg, #f9fafb, #eef2ff);
+      border-radius: 26px;
+      padding: 18px 16px 14px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .title-block h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .title-block p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .stat-pill {
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: #4b5563;
+      background: #f9fafb;
+    }
+
+    .header-right a {
+      font-size: 11px;
+      color: #1d4ed8;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+    }
+
+    .header-right a span.icon {
+      font-size: 12px;
+    }
+
+    .filters-card {
+      margin-top: 6px;
+      padding: 9px 10px;
+      border-radius: var(--radius-lg);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filters-card label {
+      font-size: 12px;
+      color: #4b5563;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filters-card input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+    }
+
+    .filters-card select {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      font-size: 12px;
+      background: #f9fafb;
+      outline: none;
+    }
+
+    .btn-refresh {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-refresh:active {
+      transform: translateY(1px);
+      box-shadow: 0 5px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 6px;
+    }
+
+    .tab {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #374151;
+    }
+
+    .tab.active {
+      background: #2563eb;
+      color: white;
+      border-color: #2563eb;
+    }
+
+
+    .table-wrapper {
+      margin-top: 10px;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead {
+      background: #f3f4f6;
+    }
+
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 11px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    tbody tr:nth-child(odd) {
+      background: #f9fafb;
+    }
+
+    .row-critical {
+      box-shadow: inset 2px 0 0 #dc2626;
+      background: #fef2f2 !important;
+    }
+
+    .row-spam {
+      opacity: 0.85;
+    }
+
+    .text-cell {
+      max-width: 320px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .small {
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+    }
+
+    .tag-spam     { background: #fee2e2; color: #b91c1c; }
+    .tag-ok       { background: #dcfce7; color: #166534; }
+    .tag-cat      { background: #dbeafe; color: #1d4ed8; }
+    .tag-sent-neg { background: #fee2e2; color: #b91c1c; }
+    .tag-sent-pos { background: #dcfce7; color: #166534; }
+    .tag-sent-neu { background: #e5e7eb; color: #374151; }
+    .tag-toxic    { background: #f3e8ff; color: #7e22ce; }
+    .tag-critical { background: #fee2e2; color: #b91c1c; }
+
+    .btn-resolve {
+      border-radius: 999px;
+      border: none;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #dcfce7;
+      color: #166534;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-resolve span.icon {
+      font-size: 12px;
+    }
+
+    .btn-resolve:hover {
+      background: #bbf7d0;
+    } 
+
+
+    .summary-row {
+      padding: 6px 10px;
+      font-size: 11px;
+      color: #4b5563;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #f9fafb;
+    }
+
+    .empty-state {
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    @media (max-width: 850px) {
+      .header-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      body {
+        padding: 14px;
+      }
+      .shell {
+        padding: 14px 12px 10px;
+        border-radius: 20px;
+      }
+      .text-cell {
+        max-width: 220px;
+      }
+    }
+
+    @media (max-width: 650px) {
+      .filters-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .text-cell {
+        max-width: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header-row">
+      <div class="title-block">
+        <h1>Admin Complaint Dashboard</h1>
+        <p>View complaints by USN and name. Filter, inspect and delete once resolved.</p>
+        <div class="stat-row">
+          <span class="stat-pill" id="countTotal">Total: –</span>
+          <span class="stat-pill" id="countCritical">Critical: –</span>
+          <span class="stat-pill" id="countSpam">Spam: –</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="index.html">
+          <span class="icon">⬅</span> Student portal
+        </a>
+      </div>
+    </div>
+    
+    <div class="tabs">
+      <button id="pendingTab" class="tab active"
+          onclick="loadComplaints('PENDING')">
+        Pending
+      </button>
+      <button id="resolvedTab" class="tab"
+              onclick="loadComplaints('RESOLVED')">
+        Resolved
+      </button>
+    </div>
+
+
+    <div class="filters-card">
+      <label>
+        <input type="checkbox" id="showSpam" checked />
+        Show spam complaints
+      </label>
+
+      <label>
+        <input type="checkbox" id="onlyCritical" />
+        Only critical complaints
+      </label>
+
+      <label>
+        Category:
+        <select id="categoryFilter">
+          <option value="all">All categories</option>
+          <option value="hostel">Hostel</option>
+          <option value="academic">Academic</option>
+          <option value="cleanliness">Cleanliness</option>
+          <option value="technical">Technical</option>
+          <option value="other">Other</option>
+          <option value="spam">Spam</option>
+        </select>
+      </label>
+
+      <button class="btn-refresh" onclick="loadComplaints(currentStatus)">
+        <span>Refresh</span> <span>⟳</span>
+      </button>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:100px;">USN</th>
+            <th style="width:130px;">Student Name</th>
+            <th style="width:35%;">Complaint</th>
+            <th>Category</th>
+            <th>Spam</th>
+            <th>Sentiment</th>
+            <th>Toxic</th>
+            <th>Critical</th>
+            <th style="width:130px;">Created</th>
+            <th style="width:75px;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="complaintsBody">
+          <tr>
+            <td colspan="10" class="empty-state">
+              Loading complaints...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="summary-row">
+        <span id="summaryText">Showing latest complaints.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+   /* async function deleteComplaint(id) {
+      const confirmDel = confirm("Delete this complaint? This cannot be undone.");
+      if (!confirmDel) return;
+
+      try {
+        await fetch(`${API_BASE}/admin/complaints/${id}`, {
+          method: "DELETE"
+        });
+        await loadComplaints();
+      } catch (err) {
+        console.error(err);
+        alert("Error deleting complaint.");
+      }
+    }*/
+
+async function resolveComplaint(id) {
+  const ok = confirm(
+    "Mark this complaint as resolved?\nThe student will be notified."
+  );
+  if (!ok) return;
+
+  try {
+    const res = await fetch(
+      `${API_BASE}/admin/complaints/${id}/resolve`,
+      { method: "POST" }
+    );
+
+    if (!res.ok) {
+      throw new Error("Resolve failed");
+    }
+
+    const data = await res.json();
+    alert(data.student_message);
+
+    loadComplaints(); // refresh dashboard
+  } catch (err) {
+    alert("Error resolving complaint. Backend may not be running.");
+    console.error(err);
+  }
+}
+    let currentStatus = "PENDING";
+
+    async function loadComplaints(status) {
+      currentStatus = status || "PENDING";
+
+      document.getElementById("pendingTab")?.classList.remove("active");
+      document.getElementById("resolvedTab")?.classList.remove("active");
+
+      if (currentStatus === "PENDING") {
+        document.getElementById("pendingTab")?.classList.add("active");
+      } else {
+        document.getElementById("resolvedTab")?.classList.add("active");
+      }
+
+      
+
+      const showSpam = document.getElementById("showSpam").checked;
+      const onlyCritical = document.getElementById("onlyCritical").checked;
+      const category = document.getElementById("categoryFilter").value;
+      const tbody = document.getElementById("complaintsBody");
+      const countTotal = document.getElementById("countTotal");
+      const countCritical = document.getElementById("countCritical");
+      const countSpam = document.getElementById("countSpam");
+      const summaryText = document.getElementById("summaryText");
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="10" class="empty-state">Loading complaints...</td>
+        </tr>
+      `;
+
+      try {
+        const params = new URLSearchParams();
+        params.append("show_spam", showSpam);
+        params.append("only_critical", onlyCritical);
+        params.append("status", currentStatus);
+        if (category !== "all") {
+          params.append("category", category);
+        }
+
+        const res = await fetch(`${API_BASE}/admin/complaints?` + params.toString());
+        const data = await res.json();
+        const complaints = data.complaints || [];
+
+        if (complaints.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="10" class="empty-state">
+                No complaints found with current filters.
+              </td>
+            </tr>
+          `;
+          countTotal.textContent = "Total: 0";
+          countCritical.textContent = "Critical: 0";
+          countSpam.textContent = "Spam: 0";
+          summaryText.textContent = "No data.";
+          return;
+        }
+
+        tbody.innerHTML = "";
+        let total = complaints.length;
+        let criticalCount = 0;
+        let spamCount = 0;
+
+        complaints.forEach(c => {
+          if (c.is_critical) criticalCount++;
+          if (c.is_spam) spamCount++;
+
+          const tr = document.createElement("tr");
+          if (c.is_critical) tr.classList.add("row-critical");
+          if (c.is_spam) tr.classList.add("row-spam");
+
+          // Category tag
+          const catTag = `
+            <span class="tag tag-cat">
+              <span class="tag-dot" style="background:#1d4ed8;"></span>
+              ${c.category}
+            </span>
+          `;
+
+          // Spam tag
+          const spamTag = `
+            <span class="tag ${c.is_spam ? "tag-spam" : "tag-ok"}">
+              <span class="tag-dot" style="background:${c.is_spam ? "#b91c1c" : "#16a34a"};"></span>
+              ${c.is_spam ? "Spam" : "Not spam"}
+            </span>
+          `;
+
+          // Sentiment tag
+          let sentClass = "tag-sent-neu";
+          let sentDot = "#4b5563";
+          if (c.sentiment === "negative") { sentClass = "tag-sent-neg"; sentDot = "#b91c1c"; }
+          if (c.sentiment === "positive") { sentClass = "tag-sent-pos"; sentDot = "#16a34a"; }
+
+          const sentTag = `
+            <span class="tag ${sentClass}">
+              <span class="tag-dot" style="background:${sentDot};"></span>
+              ${c.sentiment}
+            </span>
+          `;
+
+          // Toxic tag
+          const toxicTag = c.is_toxic
+            ? `<span class="tag tag-toxic"><span class="tag-dot" style="background:#7e22ce;"></span>Toxic</span>`
+            : `<span class="small">–</span>`;
+
+          // Critical tag
+          const critTag = c.is_critical
+            ? `<span class="tag tag-critical"><span class="tag-dot" style="background:#b91c1c;"></span>Critical</span>`
+            : `<span class="small">–</span>`;
+
+          tr.innerHTML = `
+            <td>${c.usn}</td>
+            <td>${c.student_name}</td>
+            <td class="text-cell">${c.text}</td>
+            <td>${catTag}</td>
+            <td>${spamTag}</td>
+            <td>${sentTag}</td>
+            <td>${toxicTag}</td>
+            <td>${critTag}</td>
+            <td class="small">${c.created_at}</td>
+           <td>
+            ${
+              currentStatus === "PENDING"
+                ? `<button class="btn-resolve" onclick="resolveComplaint(${c.id})">
+                    <span class="icon">✔</span><span>Done</span>
+                   </button>`
+                : `<span style="color:#16a34a;font-weight:600;">Resolved</span>`
+            }
+          </td>
+
+          `;
+          tbody.appendChild(tr);
+        });
+
+        countTotal.textContent = `Total: ${total}`;
+        countCritical.textContent = `Critical: ${criticalCount}`;
+        countSpam.textContent = `Spam: ${spamCount}`;
+        summaryText.textContent = `Showing ${total} complaint(s) with current filters.`;
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="empty-state">
+              Error loading complaints. Check if backend is running.
+            </td>
+          </tr>
+        `;
+        summaryText.textContent = "Error fetching data.";
+      }
+    }
+
+    // Load once
+    loadComplaints("PENDING");
+  </script>
+</body>
+</html>
