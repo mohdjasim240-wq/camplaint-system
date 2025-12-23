@@ -594,7 +594,7 @@ async function resolveComplaint(id) {
            <td>
             ${
               currentStatus === "PENDING"
-                ? `<button class="btn-resolve" onclick="resolveComplaint(${c.id})">
+                ? `<button class="btn-resolve" onclick="resolveComplaint('${c.id}')">
                     <span class="icon">✔</span><span>Done</span>
                    </button>`
                 : `<span style="color:#16a34a;font-weight:600;">Resolved</span>`
