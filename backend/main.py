@@ -1,18 +1,32 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
+from contextlib import asynccontextmanager
 
 from .nlp_pipeline import analyze_complaint
-from .db import init_db, insert_complaint, get_complaints, resolve_complaint, get_connection
+from .db import (
+    init_db,
+    insert_complaint,
+    get_complaints,
+    resolve_complaint,
+    get_complaint_status
+)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+app = FastAPI(
+    title="College Complaint System",
+    lifespan=lifespan
+)
 
 
-app = FastAPI(title="College Complaint System")
-
-# Allow frontend (file:// or localhost) to access backend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # in real life, restrict this
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -24,9 +38,7 @@ class ComplaintRequest(BaseModel):
     branch: str
     text: str
 
-@app.on_event("startup")
-def startup_event():
-    init_db()
+
 
 @app.post("/submit")
 def submit_complaint(payload: ComplaintRequest):
@@ -47,13 +59,9 @@ def submit_complaint(payload: ComplaintRequest):
     return {
         "message": "Complaint submitted successfully",
         "id": new_id,
-        "student": {
-            "name": payload.name,
-            "usn": payload.usn,
-            "branch": payload.branch,
-        },
         "analysis": analysis
     }
+
 
 @app.get("/admin/complaints")
 def admin_get_complaints(
@@ -62,16 +70,18 @@ def admin_get_complaints(
     category: Optional[str] = None,
     status: Optional[str] = "PENDING"
 ):
-    data = get_complaints(
-        show_spam=show_spam,
-        only_critical=only_critical,
-        category=category,
-        status=status
-    )
-    return {"complaints": data}
+    return {
+        "complaints": get_complaints(
+            show_spam=show_spam,
+            only_critical=only_critical,
+            category=category,
+            status=status
+        )
+    }
+
 
 @app.post("/admin/complaints/{complaint_id}/resolve")
-def resolve_complaint_endpoint(complaint_id: int):
+def resolve_complaint_endpoint(complaint_id: str):
     message = "Your complaint has been looked into and action has been taken."
 
     resolve_complaint(
@@ -85,34 +95,13 @@ def resolve_complaint_endpoint(complaint_id: int):
     }
 
 
-#@app.delete("/admin/complaints/{complaint_id}")
-#def admin_delete_complaint(complaint_id: int):
- #   deleted = delete_complaint(complaint_id)
-  #  if not deleted:
-   #     raise HTTPException(status_code=404, detail="Complaint not found")
-    #return {"message": "Complaint deleted"}
-
 @app.get("/complaints/{complaint_id}/status")
-def get_complaint_status(complaint_id: int):
-    conn = get_connection()
-    cur = conn.cursor()
-
-    cur.execute(
-        """
-        SELECT status, admin_message
-        FROM complaints
-        WHERE id = ?
-        """,
-        (complaint_id,)
-    )
-
-    row = cur.fetchone()
-    conn.close()
-
-    if not row:
+def get_status(complaint_id: str):
+    data = get_complaint_status(complaint_id)
+    if not data:
         return {"error": "Complaint not found"}
 
     return {
-        "status": row[0],
-        "admin_message": row[1]
+        "status": data["status"],
+        "admin_message": data["admin_message"]
     }

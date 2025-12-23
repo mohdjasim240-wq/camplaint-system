@@ -1,39 +1,24 @@
-import sqlite3
-import os
+import firebase_admin
+from firebase_admin import credentials, firestore
 from datetime import datetime
 from typing import List, Dict, Any, Optional
+import os
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "complaints.db")
+# Firebase initialization
+if not firebase_admin._apps:
+    cred = credentials.Certificate(
+        os.path.join(os.path.dirname(__file__), "serviceAccountKey.json")
+    )
+    firebase_admin.initialize_app(cred)
 
-def get_connection():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+db = firestore.client()
+complaints_ref = db.collection("complaints")
+
 
 def init_db():
-    conn = get_connection()
-    cur = conn.cursor()
-    cur.execute(
-       """
-CREATE TABLE IF NOT EXISTS complaints (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    student_name TEXT NOT NULL,
-    usn TEXT NOT NULL,
-    branch TEXT NOT NULL,
-    text TEXT NOT NULL,
-    is_spam INTEGER NOT NULL,
-    category TEXT NOT NULL,
-    sentiment TEXT NOT NULL,
-    is_toxic INTEGER NOT NULL,
-    is_critical INTEGER NOT NULL,
-    status TEXT NOT NULL DEFAULT 'PENDING',
-    admin_message TEXT,
-    created_at TEXT NOT NULL
-)
-"""
-    )
-    conn.commit()
-    conn.close()
+    # Firestore doesn't need initialization
+    pass
+
 
 def insert_complaint(
     student_name: str,
@@ -45,48 +30,26 @@ def insert_complaint(
     sentiment: str,
     is_toxic: bool,
     is_critical: bool
-) -> int:
-    conn = get_connection()
-    cur = conn.cursor()
+) -> str:
 
-    cur.execute(
-        """
-        INSERT INTO complaints (
-            student_name,
-            usn,
-            branch,
-            text,
-            is_spam,
-            category,
-            sentiment,
-            is_toxic,
-            is_critical,
-            status,
-            admin_message,
-            created_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            student_name,
-            usn,
-            branch,
-            text,
-            int(is_spam),
-            category,
-            sentiment,
-            int(is_toxic),
-            int(is_critical),
-            "PENDING",          # 👈 NEW
-            None,               # 👈 NEW
-            datetime.utcnow().isoformat()
-        )
-    )
+    doc = {
+        "student_name": student_name,
+        "usn": usn,
+        "branch": branch,
+        "text": text,
+        "is_spam": is_spam,
+        "category": category,
+        "sentiment": sentiment,
+        "is_toxic": is_toxic,
+        "is_critical": is_critical,
+        "status": "PENDING",
+        "admin_message": None,
+        "created_at": datetime.utcnow()
+    }
 
-    complaint_id = cur.lastrowid
-    conn.commit()
-    conn.close()
-    return complaint_id
+    result = complaints_ref.add(doc)
+    return result[1].id
+
 
 def get_complaints(
     show_spam: bool = True,
@@ -94,57 +57,44 @@ def get_complaints(
     category: Optional[str] = None,
     status: Optional[str] = "PENDING"
 ) -> List[Dict[str, Any]]:
-    conn = get_connection()
-    cur = conn.cursor()
 
-    query = "SELECT * FROM complaints WHERE 1=1"
-    params = []
-   
-   
+    query = complaints_ref
+
     if status:
-        query += " AND status = ?"
-        params.append(status)
-
+        query = query.where("status", "==", status)
 
     if not show_spam:
-        query += " AND is_spam = 0"
+        query = query.where("is_spam", "==", False)
 
     if only_critical:
-        query += " AND is_critical = 1"
+        query = query.where("is_critical", "==", True)
 
     if category and category.lower() != "all":
-        query += " AND category = ?"
-        params.append(category)
+        query = query.where("category", "==", category)
 
-    query += " ORDER BY datetime(created_at) DESC"
+    docs = query.order_by(
+        "created_at",
+        direction=firestore.Query.DESCENDING
+    ).stream()
 
-    cur.execute(query, params)
-    rows = cur.fetchall()
-    conn.close()
+    results = []
+    for doc in docs:
+        data = doc.to_dict()
+        data["id"] = doc.id
+        results.append(data)
 
-    return [dict(row) for row in rows]
+    return results
 
-def delete_complaint(complaint_id: int) -> bool:
-    conn = get_connection()
-    cur = conn.cursor()
-    cur.execute("DELETE FROM complaints WHERE id = ?", (complaint_id,))
-    conn.commit()
-    deleted = cur.rowcount > 0
-    conn.close()
-    return deleted
 
-def resolve_complaint(complaint_id: int, admin_message: str):
-    conn = get_connection()
-    cur = conn.cursor()
+def resolve_complaint(complaint_id: str, admin_message: str):
+    complaints_ref.document(complaint_id).update({
+        "status": "RESOLVED",
+        "admin_message": admin_message
+    })
 
-    cur.execute(
-        """
-        UPDATE complaints
-        SET status = ?, admin_message = ?
-        WHERE id = ?
-        """,
-        ("RESOLVED", admin_message, complaint_id)
-    )
 
-    conn.commit()
-    conn.close()
+def get_complaint_status(complaint_id: str):
+    doc = complaints_ref.document(complaint_id).get()
+    if not doc.exists:
+        return None
+    return doc.to_dict()

@@ -77,3 +77,8 @@ dist/
 *.tmp
 *.swp
 *.bak
+
+# ================================
+# Firebase
+# ================================
+backend/serviceAccountKey.json
